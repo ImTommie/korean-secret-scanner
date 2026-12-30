@@ -1,0 +1,50 @@
+# ============================================================
+#  스캐너 공통 설정
+# ============================================================
+
+# 검사하지 않을 폴더 이름
+exclude_dirs = [
+  ".git", ".svn", ".hg", ".idea", ".vscode",
+  "node_modules", "bower_components", "vendor",
+  "__pycache__", ".venv", "venv", "env",
+  "dist", "build", "target", "out", "bin", "obj", ".gradle",
+]
+
+# 검사하지 않을 확장자 (소문자)
+exclude_exts = [
+  ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".svg", ".webp",
+  ".zip", ".gz", ".tar", ".7z", ".rar", ".jar", ".war", ".ear",
+  ".exe", ".dll", ".so", ".dylib", ".class", ".pyc", ".o", ".a",
+  ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".hwp",
+  ".mp3", ".mp4", ".avi", ".mov", ".woff", ".woff2", ".ttf", ".eot",
+  ".lock", ".min.js", ".map",
+  "package-lock.json", "pnpm-lock.yaml", "npm-shrinkwrap.json",   # 패키지 해시만 가득한 파일
+]
+
+# 이보다 큰 파일은 건너뜀 (MB)
+max_file_size_mb = 5
+
+# 한 줄이 이보다 길면 잘라서 검사 (압축된 js 등 대비)
+max_line_length = 5000
+
+# 파일 인코딩 시도 순서
+encodings = ["utf-8", "cp949", "euc-kr", "latin-1"]
+
+# 비밀값에 이 단어가 포함되면 '예시값'으로 보고 무시 (소문자 비교)
+# 값에 이 문자열이 있으면 '실제 값이 아니라 변수 참조'로 보고 무시 (소문자 비교)
+#   예) ${DB_PASSWORD}, {{ secret }}, process.env.TOKEN
+placeholder_words = [
+  "${", "{{", "%(", "process.env", "os.environ", "getenv",
+]
+
+# 예시값 자동 제외 (기본: 끔 → 예시처럼 보여도 전부 탐지)
+#   true 로 바꾸면 아래 단어가 들어간 값은 결과에서 빠집니다
+skip_example_values = false
+example_words = [
+  "example", "sample", "dummy", "test", "fake", "xxxx", "****",
+  "changeme", "change_me", "your_", "your-", "<your", "placeholder",
+  "<", "...", "[protected]", "masked", "redacted",
+]
+
+# 이 문자열이 있는 줄은 무시 (인라인 예외 처리)
+inline_ignore_marker = "secret-scan:ignore"

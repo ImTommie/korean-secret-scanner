@@ -1,0 +1,41 @@
+# 파이썬 캐시
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 로컬 환경 설정과 키 파일
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+
+# exe 빌드 산출물
+build/
+dist/
+*.spec
+
+# 검사 리포트 (파일 경로와 소스 문맥 포함)
+secret_report*.*
+report.html
+report.csv
+report.json
+reports/
+
+# 검사 대상으로 넣어 둔 소스 (버전관리 대상 아님)
+소스코드/
+samples/
+
+# 배포용 압축 결과
+배포/
+
+# 성능 측정용 생성 데이터 (python bench/run_bench.py 로 다시 만듦)
+bench/corpus/
