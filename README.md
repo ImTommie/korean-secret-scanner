@@ -129,7 +129,7 @@ def my_check(value: str) -> bool:
 
 ## 예외 처리
 - 한 줄 무시: 해당 줄에 `secret-scan:ignore` 주석을 추가
-- `.secretignore` (도구 폴더 또는 검사 대상 폴더 최상위): `docs/**`, `fp:<fingerprint>`, `rule:<규칙id>`
+- `.secretignore` (도구 폴더 또는 검사 대상 폴더 최상위): `docs/**`, `fp:<fingerprint>`(앱 상세창에서 확인), `rule:<규칙id>`
 - 공통 설정(제외 폴더, 확장자, 변수 참조 표시 단어): `config.toml`
 
 ## 동작 방식
