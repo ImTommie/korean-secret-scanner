@@ -250,7 +250,9 @@ class Finding:
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        d.pop("secret"), d.pop("raw_context")
+        # fingerprint 는 원문의 해시라 주민번호·전화번호처럼 경우의 수가 적은 값은 역추적할 수 있음 → 리포트에서 제외
+        for k in ("secret", "raw_context", "fingerprint"):
+            d.pop(k)
         return d
 
 

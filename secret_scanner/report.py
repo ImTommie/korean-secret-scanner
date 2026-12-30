@@ -11,7 +11,7 @@ from pathlib import Path
 from .core import Finding, SEVERITY_ORDER
 
 FIELDS = ["severity", "rule_id", "rule_name", "category", "file", "line", "column",
-          "count", "masked", "context", "fingerprint", "entropy"]
+          "count", "masked", "context", "entropy"]
 
 
 def write_json(findings: list[Finding], path: Path, meta: dict | None = None):
@@ -59,8 +59,7 @@ def write_html(findings: list[Finding], path: Path, meta: dict | None = None):
         f"<td class=mono>{e(f.file)}:{f.line}"
         + (f"<div class=sub>같은 값 {f.count}회</div>" if f.count > 1 else "") + "</td>"
         f"<td class=mono>{e(f.masked)}</td>"
-        f"<td class=mono>{e(f.context)}</td>"
-        f"<td class='mono sub'>{f.fingerprint}</td></tr>"
+        f"<td class=mono>{e(f.context)}</td></tr>"
         for f in findings)
     meta_html = " · ".join(f"{e(str(k))}: {e(str(v))}" for k, v in meta.items())
     doc = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
@@ -81,7 +80,7 @@ input{{padding:6px;width:300px;margin-bottom:10px}}
 <div class="meta">생성: {datetime.now():%Y-%m-%d %H:%M:%S} · 총 {len(findings)}건 · {meta_html}</div>
 <div class="cards">{cards}<div class="card" style="border-color:#999" data-all><b>{len(findings)}</b><span>ALL</span></div></div>
 <input id="q" placeholder="검색 (파일명, 규칙 등)">
-<table><thead><tr><th>등급</th><th>규칙</th><th>위치</th><th>값(마스킹)</th><th>내용</th><th>fingerprint</th></tr></thead>
+<table><thead><tr><th>등급</th><th>규칙</th><th>위치</th><th>값(마스킹)</th><th>내용</th></tr></thead>
 <tbody>{rows}</tbody></table>
 <script>
 let sev=null;const q=document.getElementById('q');
