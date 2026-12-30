@@ -1,0 +1,41 @@
+# ============================================================
+#  보안 취약 코드 (비밀값은 아니지만 점검 시 함께 보는 항목)
+#  필요 없으면 이 파일을 지우거나 각 규칙에 enabled = false
+# ============================================================
+
+[[rule]]
+id       = "tls-trust-all"
+name     = "SSL 인증서 검증 무력화 (Trust All)"
+severity = "MEDIUM"
+category = "insecure"
+pattern  = '''\b(trustAllCerts|TrustAllCerts|TrustAllManager|InsecureTrustManagerFactory|TrustSelfSignedStrategy|TrustAllStrategy|NoopHostnameVerifier|ALLOW_ALL_HOSTNAME_VERIFIER)\b'''
+unique_per_file = true
+
+[[rule]]
+id       = "hostname-verifier-true"
+name     = "호스트명 검증 무력화 (HostnameVerifier → true)"
+severity = "MEDIUM"
+category = "insecure"
+pattern  = '''(HostnameVerifier\b[^;]*?->\s*true|verify\s*\([^)]*\)\s*\{\s*return\s+true)'''
+
+[[rule]]
+id       = "tls-disabled-config"
+name     = "TLS 검증 비활성 설정"
+severity = "MEDIUM"
+category = "insecure"
+pattern  = '''(NODE_TLS_REJECT_UNAUTHORIZED['"]?\s*[=:]\s*['"]?0|rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true|verify\s*=\s*False|ssl[_-]?verify\s*[=:]\s*false|curl\s.*\s(?:-k|--insecure)\b)'''
+
+[[rule]]
+id       = "cors-wildcard"
+name     = "CORS 전체 허용 (*)"
+severity = "LOW"
+category = "insecure"
+pattern  = '''(?i)((?:allowed-?origins?|allowedOriginPatterns|Access-Control-Allow-Origin|addAllowedOrigin)['"]?\s*[:=(,]\s*\(?\s*['"]\*['"])'''
+
+[[rule]]
+id       = "default-credential"
+name     = "기본 계정 사용 (admin/admin 등)"
+severity = "MEDIUM"
+category = "insecure"
+ignore_case = true
+pattern  = '''\b((?:admin|root|test|guest|user):(?:admin|root|1234|12345|password|guest|test|user))\b'''

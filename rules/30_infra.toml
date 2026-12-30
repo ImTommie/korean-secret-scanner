@@ -1,0 +1,48 @@
+# ============================================================
+#  내부 인프라 정보 (IP / 내부 호스트 / 컨테이너 레지스트리)
+#  - 같은 값이 한 파일에 여러 번 나오면 1건으로 묶어서 보여줍니다 (unique_per_file)
+# ============================================================
+
+[[rule]]
+id        = "internal-ip"
+name      = "내부(사설) IP 주소"
+severity  = "MEDIUM"
+category  = "infra"
+pattern   = '''(?<![\d.])((?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?)(?![\d.])'''
+validator = "ip_private"          # 10.x / 172.16~31.x / 192.168.x / 100.64~127.x(CGNAT)
+unique_per_file = true
+
+# 사설대역이 아니지만 포트까지 적힌 서버 주소  예) 203.0.113.10:8443
+[[rule]]
+id        = "server-ip-port"
+name      = "서버 IP:포트 (비사설 대역)"
+severity  = "MEDIUM"
+category  = "infra"
+pattern   = '''(?<![\d.])((?:\d{1,3}\.){3}\d{1,3}:\d{2,5})(?![\d.])'''
+validator = "ip_nonprivate"       # 127.0.0.1, 0.0.0.0, 브로드캐스트 등 특수주소만 제외
+unique_per_file = true
+
+[[rule]]
+id       = "internal-hostname"
+name     = "내부 전용 호스트명 (.internal/.local/.corp/k8s svc)"
+severity = "LOW"
+category = "infra"
+pattern  = '''\b((?:[a-z0-9-]+\.)+(?:svc\.cluster\.local|internal|corp|intra|intranet|lan))\b'''
+exclude  = ['''.*\.jdbc\.internal''', '''(?:org|com|net|io)\..*''']    # 자바 패키지명 제외
+unique_per_file = true
+
+[[rule]]
+id       = "container-registry"
+name     = "컨테이너 레지스트리 주소"
+severity = "LOW"
+category = "infra"
+pattern  = '''\b([a-z0-9-]+\.azurecr\.io|\d{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com|[a-z0-9-]+-docker\.pkg\.dev|[a-z0-9.-]*harbor[a-z0-9.-]*\.[a-z]{2,})\b'''
+unique_per_file = true
+
+[[rule]]
+id       = "openshift-route"
+name     = "OpenShift/K8s Ingress 내부 도메인 (*.apps.<cluster>)"
+severity = "LOW"
+category = "infra"
+pattern  = '''(?:(?<=//)|(?<=['"\s,=]))((?:[a-z0-9-]+\.)+apps\.[a-z0-9-]*(?:ocp|ocp4|openshift|k8s|cluster)[a-z0-9-]*(?:\.[a-z0-9-]+)+)'''
+unique_per_file = true

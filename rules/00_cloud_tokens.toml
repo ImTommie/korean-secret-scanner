@@ -1,0 +1,91 @@
+# ============================================================
+#  클라우드 / 서비스 토큰 탐지 규칙
+#  - 정규식은 '''작은따옴표 3개''' 안에 그대로 쓰면 됩니다 (이스케이프 불필요)
+#  - 새 규칙은 [[rule]] 블록을 복사해서 추가하세요
+# ============================================================
+
+[[rule]]
+id       = "aws-access-key"
+name     = "AWS Access Key ID"
+severity = "HIGH"
+category = "cloud"
+pattern  = '''\b((?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16})\b'''
+
+[[rule]]
+id       = "aws-secret-key"
+name     = "AWS Secret Access Key"
+severity = "CRITICAL"
+category = "cloud"
+pattern  = '''(?i)aws.{0,20}?(?:secret|private).{0,20}?['"\s:=]+([A-Za-z0-9/+=]{40})\b'''
+min_entropy = 3.5
+
+[[rule]]
+id       = "gcp-service-account"
+name     = "GCP 서비스 계정 키(JSON)"
+severity = "CRITICAL"
+category = "cloud"
+pattern  = '''"type"\s*:\s*"(service_account)"'''
+
+[[rule]]
+id       = "google-api-key"
+name     = "Google API Key"
+severity = "HIGH"
+category = "cloud"
+# 키 끝이 '-' 나 '_' 여도 잡히도록 \b 대신 '앞뒤가 키 문자가 아님' 으로 경계 확인
+pattern  = '''(?<![0-9A-Za-z\-_])(AIza[0-9A-Za-z\-_]{35})(?![0-9A-Za-z\-_])'''
+
+[[rule]]
+id       = "azure-conn-string"
+name     = "Azure Storage 연결 문자열"
+severity = "CRITICAL"
+category = "cloud"
+pattern  = '''AccountKey=([A-Za-z0-9+/=]{40,})'''
+
+[[rule]]
+id       = "azure-client-secret"
+name     = "Azure(Entra ID) Client Secret"
+severity = "CRITICAL"
+category = "cloud"
+pattern  = '''(?<![A-Za-z0-9_~.-])([A-Za-z0-9_~.-]{3}\dQ~[A-Za-z0-9_~.-]{31,34})(?![A-Za-z0-9_~.-])'''
+
+[[rule]]
+id       = "azure-guid-id"
+name     = "Azure Tenant/Client/Subscription ID"
+severity = "MEDIUM"
+category = "cloud"
+pattern  = '''(?i)(?:tenant|client|app(?:lication)?|subscription|object|directory)[_-]?id['"]?\s*[:=]\s*['"]?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'''
+
+[[rule]]
+id       = "github-token"
+name     = "GitHub Token"
+severity = "HIGH"
+category = "vcs"
+pattern  = '''\b(gh[pousr]_[A-Za-z0-9]{36,255})\b'''
+
+[[rule]]
+id       = "gitlab-token"
+name     = "GitLab Personal Access Token"
+severity = "HIGH"
+category = "vcs"
+pattern  = '''\b(glpat-[A-Za-z0-9\-_]{20,})\b'''
+
+[[rule]]
+id       = "slack-token"
+name     = "Slack Token"
+severity = "HIGH"
+category = "messenger"
+pattern  = '''\b(xox[baprs]-[A-Za-z0-9-]{10,})\b'''
+
+[[rule]]
+id       = "jwt"
+name     = "JWT 토큰"
+severity = "MEDIUM"
+category = "token"
+pattern  = '''\b(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b'''
+
+[[rule]]
+id       = "private-key"
+name     = "개인키(Private Key) 블록"
+severity = "CRITICAL"
+category = "crypto"
+pattern  = '''(-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----)'''

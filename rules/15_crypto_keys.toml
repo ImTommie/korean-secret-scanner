@@ -1,0 +1,203 @@
+# ============================================================
+#  하드코딩된 암호 키 / IV / Salt / 서명키
+#  - 암호화 API 에 문자열 키를 직접 넣은 경우 (언어별)
+#  - 키/IV/Salt 이름의 변수·설정에 값이 들어간 경우
+#  ※ IV/Salt 는 비밀값은 아니지만 '고정값'이면 취약하므로 함께 탐지
+# ============================================================
+
+# ---------------- 변수/설정 이름 기반 ----------------
+# aesKey="..", ENC_KEY="..", hmacSecretKey: "..", cryptoKey = b'..'
+[[rule]]
+id       = "crypto-key-assign"
+name     = "암호 키 하드코딩 (aesKey, ENC_KEY, hmacKey …)"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?i)[\w.-]*(?:aes|des|3des|tdes|seed|aria|lea|rc4|blowfish|enc|dec|encrypt\w*|decrypt\w*|crypt\w*|cipher|symmetric|sym|hmac|mac|signing|signature|sign|master|jwt|shared|psk|wrap(?:ping)?)[_.-]?key[\w.-]*['"]?\s*[:=]\s*(?:new\s+String\(\s*)?b?['"]([^'"\s]{6,})['"]'''
+exclude  = ['''[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+''']     # 상수명 (예: "AES_KEY_NAME") 은 값이 아님
+
+# key = "...(16자 이상, 무작위)"  — 이름이 그냥 key/secretKey 인 경우
+[[rule]]
+id       = "crypto-key-bare"
+name     = "key 변수에 무작위 문자열 (키 추정)"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?i)(?<![\w.-])(?:key|secret_?key|crypt_?key|the_?key)['"]?\s*[:=]\s*b?['"]([^'"\s]{16,})['"]'''
+min_entropy = 3.3
+
+# iv="..", aesIv="..", AES_IV="..", ivBytes = b'..', initVector, nonce
+[[rule]]
+id       = "crypto-iv-assign"
+name     = "IV(초기화 벡터)/Nonce 하드코딩"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?:\b(?:iv|IV|Iv)|(?<=[a-z0-9])Iv|[_.-](?:iv|IV)|(?i:initiali[sz]ation[_-]?vector|init[_-]?vector|nonce))(?:[A-Z_][\w]*)?['"]?\s*[:=]\s*b?['"]([^'"\s]{8,})['"]'''
+
+[[rule]]
+id       = "crypto-salt-assign"
+name     = "Salt 하드코딩"
+severity = "MEDIUM"
+category = "crypto-key"
+pattern  = '''(?i)[\w.-]*salt[\w.-]*['"]?\s*[:=]\s*b?['"]([^'"\s]{4,})['"]'''
+
+# byte[] key = {0x01, 0x02, ...};   byte[] IV = new byte[]{ ... }
+[[rule]]
+id       = "crypto-byte-array"
+name     = "바이트 배열로 하드코딩된 키/IV/Salt"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?i)byte\s*\[\s*\]\s*\w*(?:key|iv|salt|secret|nonce)\w*\s*=\s*(?:new\s+byte\s*\[\s*\]\s*)?\{\s*([^}]{8,}?)\s*\}'''
+
+# 설정파일: encrypt.key=..., jwt.secret: ..., aes.iv=..., jasypt.encryptor.salt=...
+[[rule]]
+id       = "config-crypto-key"
+name     = "설정파일의 암호 키/IV/Salt"
+severity = "HIGH"
+category = "crypto-key"
+files    = ["*.yml", "*.yaml", "*.properties", "*.conf", "*.ini", "*.cfg", "*.env", ".env", ".env.*"]
+pattern  = '''(?i)^\s*(?:[\w.-]*(?:encrypt|crypto|cipher|aes|des|seed|aria|hmac|jwt|sign|jasypt|token)[\w.-]*?[._-]?(?:key|iv|salt|secret)[\w.-]*|(?:key|iv|salt|secret|secret[_-]?key|private[_-]?key)(?:[_.-]?(?:value|string|str|bytes|hex|base64))?)\s*[:=]\s*['"]?([^\s'"#$][^\s'"#]{3,})'''
+exclude  = ['''\d{1,6}''', '''true|false|null|none''']
+
+# XML/.NET config: <add key="EncryptKey" value="..."/>, <aesKey>...</aesKey>
+[[rule]]
+id       = "xml-crypto-key"
+name     = "XML 설정의 키/IV/비밀번호"
+severity = "HIGH"
+category = "crypto-key"
+files    = ["*.xml", "*.config"]
+pattern  = '''(?i)(?:<add\s+key\s*=\s*"[^"]*(?:key|iv|salt|secret|password|pwd)[^"]*"\s+value\s*=\s*"([^"]{4,})"|<[\w:.-]*(?:key|iv|salt|secret|password)[\w:.-]*>\s*([^<\s]{6,})\s*</)'''
+exclude  = ['''\$\{.*''', '''\d{1,6}''']
+
+# ---------------- Java ----------------
+[[rule]]
+id       = "java-secretkeyspec"
+name     = "Java SecretKeySpec 에 문자열/바이트 키 직접 사용"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''SecretKeySpec\s*\(\s*(?:["']([^"']{4,})["']|new\s+byte\s*\[\s*\]\s*\{([^}]{8,})\})'''
+
+[[rule]]
+id       = "java-ivparameterspec"
+name     = "Java IvParameterSpec/GCMParameterSpec 에 문자열 IV 직접 사용"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?:IvParameterSpec\s*\(|GCMParameterSpec\s*\(\s*\d+\s*,)\s*(?:["']([^"']{4,})["']|new\s+byte\s*\[\s*\]\s*\{([^}]{8,})\})'''
+
+[[rule]]
+id       = "java-pbe-password"
+name     = "Java PBEKeySpec/Jasypt 에 문자열 비밀번호 직접 사용"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:PBEKeySpec\s*\(\s*["']([^"']{4,})["']|\.setPassword\s*\(\s*["']([^"']{4,})["'])'''
+
+[[rule]]
+id       = "jwt-signing-key"
+name     = "JWT 서명키 하드코딩 (signWith, setSigningKey, HMAC256 …)"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:signWith\s*\([^)]*?["']([^"']{6,})["']|setSigningKey\s*\(\s*["']([^"']{6,})["']|hmacShaKeyFor\s*\(\s*["']([^"']{8,})["']|Algorithm\.HMAC\d+\s*\(\s*["']([^"']{4,})["']|jwt\.(?:sign|verify|encode|decode)\s*\([^,]+,\s*['"]([^'"]{4,})['"])'''
+
+# ---------------- Python ----------------
+[[rule]]
+id       = "python-crypto-key"
+name     = "Python 암호 라이브러리에 키 직접 사용 (AES.new, Fernet, hmac.new)"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:\b(?:AES|DES3?|ARC2|ARC4|Blowfish|CAST|ChaCha20|Salsa20|SEED|ARIA)\.new\s*\(\s*(?:key\s*=\s*)?b?['"]([^'"]{4,})['"]|Fernet\s*\(\s*b?['"]([^'"]{20,})['"]|hmac\.new\s*\(\s*(?:key\s*=\s*)?b?['"]([^'"]{4,})['"])'''
+
+[[rule]]
+id       = "python-crypto-iv"
+name     = "Python 암호 라이브러리에 IV 직접 사용"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''\.new\s*\([^)]*?MODE_\w+\s*,\s*(?:(?:iv|IV|nonce)\s*=\s*)?b?['"]([^'"]{4,})['"]'''
+
+# ---------------- JavaScript / Node ----------------
+[[rule]]
+id       = "js-crypto-key"
+name     = "Node/CryptoJS 에 키 직접 사용 (createCipheriv, createHmac, CryptoJS)"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:create(?:De)?[Cc]ipheriv\s*\(\s*['"][\w-]+['"]\s*,\s*(?:Buffer\.from\s*\(\s*)?['"`]([^'"`]{4,})['"`]|createHmac\s*\(\s*['"][\w-]+['"]\s*,\s*['"`]([^'"`]{4,})['"`]|CryptoJS\.(?:AES|DES|TripleDES|Rabbit|RC4|HmacSHA\d+|HmacMD5)\.?\w*\s*\([^,]+,\s*['"`]([^'"`]{4,})['"`])'''
+
+[[rule]]
+id       = "js-crypto-iv"
+name     = "Node/CryptoJS 에 IV/키 문자열 직접 사용"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?:create(?:De)?[Cc]ipheriv\s*\([^,]+,[^,]+,\s*(?:Buffer\.from\s*\(\s*)?['"`]([^'"`]{4,})['"`]|CryptoJS\.enc\.(?:Utf8|Hex|Base64|Latin1)\.parse\s*\(\s*['"`]([^'"`]{8,})['"`])'''
+
+# ---------------- C# / Go / PHP ----------------
+[[rule]]
+id       = "dotnet-crypto-key"
+name     = "C# Key/IV 에 문자열 직접 사용"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:\.(?:Key|IV)\s*=\s*(?:Encoding\.\w+\.GetBytes|Convert\.FromBase64String|Convert\.FromHexString)\s*\(\s*"([^"]{4,})"|Rfc2898DeriveBytes\s*\(\s*"([^"]{4,})")'''
+
+[[rule]]
+id       = "go-crypto-key"
+name     = "Go 암호 키/IV 문자열 직접 사용"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:(?:aes|des)\.New(?:TripleDES)?Cipher\s*\(\s*\[\]byte\s*\(\s*"([^"]{4,})"|(?i:\b\w*(?:key|iv|nonce|salt|secret)\w*)\s*:?=\s*\[\]byte\s*\(\s*"([^"]{4,})")'''
+
+[[rule]]
+id       = "php-crypto-key"
+name     = "PHP openssl_encrypt/hash_hmac 에 키 직접 사용"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?:openssl_(?:en|de)crypt\s*\(\s*[^,]+,\s*['"][\w-]+['"]\s*,\s*['"]([^'"]{4,})['"]|hash_hmac\s*\(\s*['"]\w+['"]\s*,[^,]+,\s*['"]([^'"]{4,})['"])'''
+
+[[rule]]
+id       = "php-crypto-iv"
+name     = "PHP openssl_encrypt 에 IV 직접 사용"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''openssl_(?:en|de)crypt\s*\(.*,\s*['"]([^'"]{8,})['"]\s*\)'''
+
+# ---------------- 공통 함수 호출 ----------------
+# encrypt(text, "mykey123"), AESUtil.decrypt(data, "key") 등
+[[rule]]
+id       = "crypto-func-literal-key"
+name     = "암·복호화 함수에 문자열 키 직접 전달"
+severity = "MEDIUM"
+category = "crypto-key"
+pattern  = '''(?i)\b\w*(?:en|de)crypt\w*\s*\(\s*[^,()]+,\s*['"]([^'"\s]{6,})['"]'''
+# 두 번째 인자가 알고리즘 이름/문자셋인 경우는 키가 아님 (예: openssl_encrypt($d, 'AES-256-CBC', ...))
+exclude  = ['''(?:aes|des|des-ede3?|rc4|bf|seed|aria|camellia|chacha20)[\w-]*''', '''utf-?8|euc-kr|ms949|cp949|base64|hex''']
+
+# ---------------- SQL ----------------
+[[rule]]
+id       = "sql-crypto-key"
+name     = "SQL 암호화 함수에 키 직접 사용 (AES_ENCRYPT, pgp_sym_encrypt, ENCRYPTBYPASSPHRASE, DBMS_CRYPTO)"
+severity = "CRITICAL"
+category = "crypto-key"
+pattern  = '''(?i)(?:\b(?:AES_(?:EN|DE)CRYPT|pgp_sym_(?:en|de)crypt\w*|(?:en|de)crypt_iv)\s*\([^,]+,\s*'([^']{4,})'|(?:EN|DE)CRYPTBYPASSPHRASE\s*\(\s*N?'([^']{4,})'|UTL_(?:RAW|I18N)\.(?:CAST_TO_RAW|STRING_TO_RAW)\s*\(\s*'([^']{8,})')'''
+
+# ---------------- 명령어 ----------------
+[[rule]]
+id       = "cli-keystore-password"
+name     = "keytool/openssl 명령의 비밀번호·키 (-storepass, -pass pass:, -K, -iv)"
+severity = "HIGH"
+category = "crypto-key"
+pattern  = '''(?:-(?:src|dest)?(?:storepass|keypass)\s+['"]?([^\s'"$]+)|-pass(?:in|out)?\s+pass:([^\s'"$]+)|(?<=\s)-(?:K|iv)\s+([0-9A-Fa-f]{16,})|\bopenssl\b[^\n]*?\s-k\s+['"]?([^\s'"$]{4,}))'''
+
+# ---------------- 형태 기반 (이름 없이 값만 보고 추정) ----------------
+[[rule]]
+id       = "hex-key-literal"
+name     = "16진수 키 추정 (128/192/256bit 길이)"
+severity = "LOW"
+category = "crypto-key"
+pattern  = '''['"]([0-9a-fA-F]{32}|[0-9a-fA-F]{48}|[0-9a-fA-F]{64})['"]'''
+min_entropy = 3.0
+exclude  = ['''\d+''']
+unique_per_file = true
+
+[[rule]]
+id       = "base64-key-literal"
+name     = "Base64 키 추정 (16/32바이트 길이)"
+severity = "LOW"
+category = "crypto-key"
+pattern  = '''['"]([A-Za-z0-9+/]{22}==|[A-Za-z0-9+/]{43}=)['"]'''
+min_entropy = 3.5
+unique_per_file = true

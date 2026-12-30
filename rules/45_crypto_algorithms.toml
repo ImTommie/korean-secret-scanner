@@ -1,0 +1,249 @@
+# ============================================================
+#  암호 알고리즘 사용 현황 (SHA, AES, MD5, DES, RSA …)
+#  - crypto-weak (MEDIUM) : 취약/사용 금지 권고 알고리즘·모드
+#        MD5, SHA-1, DES, 3DES, RC2/RC4, Blowfish, ECB 모드, 고정 IV, RSA ≤1024, SSL/TLS1.0~1.1
+#        (KISA 암호 알고리즘 및 키 길이 이용 안내서, 개인정보 안전성 확보조치 기준 참고)
+#  - crypto-algo (INFO)   : 그 외 알고리즘 사용 위치 (AES-GCM, SHA-256, bcrypt, SEED, ARIA …)
+#  같은 줄에서 취약 규칙과 현황 규칙이 같은 값을 잡으면 높은 등급(취약)만 남습니다.
+#  현황(INFO)이 너무 많으면 등급 필터로 숨기거나 이 파일의 crypto-algo 규칙을 enabled = false
+# ============================================================
+
+# ===================== Java =====================
+[[rule]]
+id       = "java-cipher-weak"
+name     = "[취약] Java 암호 방식 (DES/3DES/RC4/Blowfish/ECB/모드 미지정)"
+severity = "MEDIUM"
+category = "crypto-weak"
+description = "\"AES\" 처럼 모드를 지정하지 않으면 ECB 로 동작함"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''Cipher\.getInstance\s*\(\s*"((?:DES|DESede|TripleDES|3DES|RC2|RC4|ARCFOUR|Blowfish|IDEA)(?:/[^"]*)?|(?!RSA)[^"/]+/ECB/[^"]*|AES|SEED|ARIA|LEA)"'''
+
+[[rule]]
+id       = "java-cipher-rsa-pkcs1"
+name     = "[취약] RSA PKCS#1 v1.5 패딩 (OAEP 권장)"
+severity = "LOW"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''Cipher\.getInstance\s*\(\s*"(RSA(?:/(?:ECB|NONE)/PKCS1Padding)?)"'''
+
+[[rule]]
+id       = "java-cipher"
+name     = "Java 암호 방식 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''Cipher\.getInstance\s*\(\s*"([^"]+)"'''
+unique_per_file = true
+
+[[rule]]
+id       = "java-digest-weak"
+name     = "[취약] Java 해시 MD5/SHA-1"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''(?:MessageDigest\.getInstance\s*\(\s*"(MD2|MD4|MD5|SHA|SHA-?1|SHA-?0)"|DigestUtils\.((?:md2|md5|sha1|sha)(?:Hex|Base64)?)\s*\(|Hashing\.(md5|sha1)\s*\(\))'''
+
+[[rule]]
+id       = "java-digest"
+name     = "Java 해시 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''(?:MessageDigest\.getInstance\s*\(\s*"([^"]+)"|DigestUtils\.(\w+)\s*\(|Hashing\.(\w+)\s*\(\))'''
+unique_per_file = true
+
+[[rule]]
+id       = "java-jca-weak"
+name     = "[취약] Java Mac/KeyGenerator/SecretKeyFactory/Signature/SecureRandom 취약 알고리즘"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''(?:Mac|KeyGenerator|SecretKeyFactory|Signature|SecureRandom|KeyPairGenerator)\.getInstance\s*\(\s*"([^"]*(?:MD5|MD2|SHA1(?!\d)|SHA-1|DES|RC2|RC4|SHA1PRNG)[^"]*)"'''
+
+[[rule]]
+id       = "java-jca"
+name     = "Java 키·서명·MAC 알고리즘 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''(?:Mac|KeyGenerator|SecretKeyFactory|KeyPairGenerator|Signature|KeyAgreement|KeyFactory|SecureRandom)\.getInstance\s*\(\s*"([^"]+)"'''
+unique_per_file = true
+
+[[rule]]
+id       = "java-weak-keysize"
+name     = "[취약] 짧은 키 길이 (RSA/DSA ≤1024, DES 56/64)"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''\.(?:initialize|init)\s*\(\s*(512|768|1024|56|64)\s*[,)]'''
+
+[[rule]]
+id       = "java-static-iv"
+name     = "[취약] 고정(0으로 채운) IV 사용"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.kts", "*.scala", "*.groovy", "*.jsp"]
+pattern  = '''(?:IvParameterSpec|GCMParameterSpec)\s*\(\s*(?:\d+\s*,\s*)?(new\s+byte\s*\[\s*\d+\s*\])\s*\)'''
+
+[[rule]]
+id       = "spring-password-encoder-weak"
+name     = "[취약] Spring 비밀번호 인코더 (평문/MD5/SHA)"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.java", "*.kt", "*.groovy", "*.xml"]
+pattern  = '''\b(NoOpPasswordEncoder|Md5PasswordEncoder|ShaPasswordEncoder|LdapShaPasswordEncoder|MessageDigestPasswordEncoder|StandardPasswordEncoder|Md4PasswordEncoder)\b'''
+unique_per_file = true
+
+[[rule]]
+id       = "spring-password-encoder"
+name     = "Spring 비밀번호 인코더 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.java", "*.kt", "*.groovy", "*.xml"]
+pattern  = '''\b(BCryptPasswordEncoder|Argon2PasswordEncoder|Pbkdf2PasswordEncoder|SCryptPasswordEncoder|DelegatingPasswordEncoder)\b'''
+unique_per_file = true
+
+[[rule]]
+id       = "kisa-algorithm"
+name     = "국산 암호 알고리즘 사용 (SEED/ARIA/LEA/HIGHT/LSH, KISA 라이브러리)"
+severity = "INFO"
+category = "crypto-algo"
+pattern  = '''\b(KISA_(?:SEED|ARIA|LEA|HIGHT|SHA256|LSH)\w*|(?:SEED|ARIA|LEA|HIGHT)(?:Engine|Cipher|_CBC|_ECB|_CTR|_GCM)\w*|(?:ARIA|SEED|LEA)-(?:128|192|256)(?:-\w+)?)\b'''
+unique_per_file = true
+
+# ===================== Python =====================
+[[rule]]
+id       = "python-crypto-weak"
+name     = "[취약] Python 해시/암호 (md5, sha1, DES, ARC4, ECB)"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.py", "*.pyw", "*.ipynb"]
+pattern  = '''(?:hashlib\.(md5|sha1|md4)\s*\(|hashlib\.new\s*\(\s*['"](md5|sha1|md4)['"]|\b((?:DES3?|ARC2|ARC4|Blowfish|CAST|XOR)\.new)\s*\(|\b(MODE_ECB)\b|algorithms\.(TripleDES|Blowfish|ARC4|IDEA|CAST5)\b|modes\.(ECB)\b|hashes\.(MD5|SHA1)\b)'''
+
+[[rule]]
+id       = "python-crypto"
+name     = "Python 해시/암호 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.py", "*.pyw", "*.ipynb"]
+pattern  = '''(?:hashlib\.(\w+)\s*\(|\b((?:AES|ChaCha20|ChaCha20_Poly1305|Salsa20|PKCS1_OAEP|PKCS1_v1_5|SEED|ARIA)\.new)\s*\(|\b(MODE_\w+)\b|((?:algorithms|modes|hashes)\.\w+)\b|\b(bcrypt\.hashpw|argon2\.\w+|scrypt\.hash|pbkdf2_hmac))'''
+exclude  = ['''new''']
+unique_per_file = true
+
+# ===================== JavaScript / Node =====================
+[[rule]]
+id       = "js-crypto-weak"
+name     = "[취약] JS 해시/암호 (md5, sha1, des, rc4, ecb, createCipher)"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.js", "*.mjs", "*.cjs", "*.ts", "*.jsx", "*.tsx", "*.vue", "*.svelte", "*.html"]
+pattern  = '''(?:createHash\s*\(\s*['"](md5|md4|sha1|ripemd160)['"]|createHmac\s*\(\s*['"](md5|sha1)['"]|\b(create(?:De)?[Cc]ipher)\s*\(|create(?:De)?[Cc]ipheriv\s*\(\s*['"]((?:des|des-ede3?|rc4|rc2|bf|blowfish|cast|idea)[\w-]*|[\w-]*-ecb)['"]|CryptoJS\.(MD5|SHA1|DES|TripleDES|RC4|Rabbit|mode\.ECB)\b)'''
+
+[[rule]]
+id       = "js-crypto"
+name     = "JS 해시/암호 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.js", "*.mjs", "*.cjs", "*.ts", "*.jsx", "*.tsx", "*.vue", "*.svelte", "*.html"]
+pattern  = '''(?:createHash\s*\(\s*['"]([\w-]+)['"]|createHmac\s*\(\s*['"]([\w-]+)['"]|create(?:De)?[Cc]ipheriv\s*\(\s*['"]([\w-]+)['"]|CryptoJS\.(AES|SHA256|SHA512|SHA3|SHA224|SHA384|HmacSHA\d+|PBKDF2|mode\.\w+|pad\.\w+)\b|subtle\.\w+\s*\(\s*\{?\s*(?:name\s*:\s*)?['"]([\w-]+)['"]|\b(bcrypt\.(?:hash|compare)\w*|argon2\.\w+|scrypt\w*)\s*\()'''
+unique_per_file = true
+
+# ===================== C# / Go / PHP =====================
+[[rule]]
+id       = "dotnet-crypto-weak"
+name     = "[취약] C# MD5/SHA1/DES/3DES/RC2/ECB"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.cs", "*.vb", "*.cshtml", "*.aspx"]
+pattern  = '''(?:\b((?:MD5|SHA1|DES|TripleDES|RC2)(?:CryptoServiceProvider|Managed|Cng)?\.Create)\s*\(|\bnew\s+((?:MD5|SHA1|DES|TripleDES|RC2)(?:CryptoServiceProvider|Managed|Cng))\b|\b(CipherMode\.ECB)\b)'''
+
+[[rule]]
+id       = "dotnet-crypto"
+name     = "C# 암호 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.cs", "*.vb", "*.cshtml", "*.aspx"]
+pattern  = '''(?:\b((?:Aes|AesGcm|AesCcm|RSA|ECDsa|ECDiffieHellman|SHA256|SHA384|SHA512|HMACSHA\d+)\.Create)\s*\(|\bnew\s+(AesGcm|AesCcm|Rfc2898DeriveBytes|HMACSHA\d+|AesManaged|AesCryptoServiceProvider)\b|\b(CipherMode\.\w+)\b)'''
+unique_per_file = true
+
+[[rule]]
+id       = "go-crypto-weak"
+name     = "[취약] Go md5/sha1/des/rc4"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.go"]
+pattern  = '''\b((?:md5|sha1|des|rc4)\.(?:New\w*|Sum))\s*\('''
+
+[[rule]]
+id       = "go-crypto"
+name     = "Go 암호 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.go"]
+pattern  = '''\b((?:aes|sha256|sha512|sha3|hmac|rsa|ecdsa|ed25519|chacha20poly1305|bcrypt|argon2|scrypt|pbkdf2|cipher)\.\w+)\s*\('''
+unique_per_file = true
+
+[[rule]]
+id       = "php-crypto-weak"
+name     = "[취약] PHP md5/sha1/crypt/mcrypt, hash('md5')"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.php", "*.phtml", "*.inc"]
+pattern  = '''(?:\b(md5|sha1|crypt|mcrypt_\w+)\s*\(|\bhash(?:_hmac)?\s*\(\s*['"]((?:md5|md4|sha1|crc32)\w*)['"]|openssl_(?:en|de)crypt\s*\([^,]+,\s*['"]((?:des|rc4|bf|rc2)[\w-]*|[\w-]*-ecb)['"])'''
+
+[[rule]]
+id       = "php-crypto"
+name     = "PHP 암호 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.php", "*.phtml", "*.inc"]
+pattern  = '''(?:\bhash(?:_hmac)?\s*\(\s*['"]([\w/-]+)['"]|openssl_(?:en|de)crypt\s*\([^,]+,\s*['"]([\w-]+)['"]|\b(password_hash|sodium_\w+)\s*\()'''
+unique_per_file = true
+
+# ===================== SQL =====================
+[[rule]]
+id       = "sql-crypto-weak"
+name     = "[취약] SQL MD5/SHA1/PASSWORD()/DES, HASHBYTES('MD5')"
+severity = "MEDIUM"
+category = "crypto-weak"
+files    = ["*.sql", "*.xml"]
+pattern  = '''(?i)(?:\b(MD5|SHA1|SHA|PASSWORD|OLD_PASSWORD|ENCODE|DES_ENCRYPT|DES_DECRYPT)\s*\(|HASHBYTES\s*\(\s*'(MD2|MD4|MD5|SHA|SHA1)'|DBMS_CRYPTO\.(HASH_MD5|HASH_MD4|HASH_SH1|ENCRYPT_DES|ENCRYPT_3DES\w*|DES3?_CBC\w*|ENCRYPT_RC4)|gen_salt\s*\(\s*'(md5|des|xdes)')'''
+
+[[rule]]
+id       = "sql-crypto"
+name     = "SQL 암호 함수 사용"
+severity = "INFO"
+category = "crypto-algo"
+files    = ["*.sql", "*.xml"]
+pattern  = '''(?i)\b(AES_ENCRYPT|AES_DECRYPT|SHA2|pgp_sym_encrypt|pgp_sym_decrypt|pgp_pub_encrypt|crypt|gen_salt|DBMS_CRYPTO\.\w+|HASHBYTES|ENCRYPTBYKEY|DECRYPTBYKEY|ENCRYPTBYPASSPHRASE|DECRYPTBYPASSPHRASE|STANDARD_HASH)\s*\('''
+unique_per_file = true
+
+# ===================== 설정 / 공통 =====================
+[[rule]]
+id       = "config-algorithm-weak"
+name     = "[취약] 설정의 취약 알고리즘 (PBEWithMD5AndDES, SHA1, DES, ECB …)"
+severity = "MEDIUM"
+category = "crypto-weak"
+pattern  = '''(?i)(?:algorithm|algo|alg|cipher|transformation|digest|hash[_-]?type|encryptor\.algorithm)['"]?\s*[:=]\s*['"]?((?:PBEWith)?[\w/-]*(?:MD5|MD4|SHA1(?!\d)|SHA-1(?!\d)|DESede|3DES|TripleDES|RC4|RC2|ECB|Blowfish|(?<![A-Za-z])DES(?![A-Za-z]))[\w/-]*)'''
+
+[[rule]]
+id       = "jwt-alg-none"
+name     = "[취약] JWT 서명 알고리즘 none"
+severity = "HIGH"
+category = "crypto-weak"
+pattern  = '''(?i)\balg(?:orithm)?['"]?\s*[:=]\s*['"](none)['"]'''
+
+[[rule]]
+id       = "config-algorithm"
+name     = "설정의 알고리즘 지정"
+severity = "INFO"
+category = "crypto-algo"
+pattern  = '''(?i)(?:algorithm|algo|alg|cipher|transformation|digest|encryptor\.algorithm)['"]?\s*[:=]\s*['"]?((?:AES|SHA|HS|RS|ES|PS|PBKDF2|ARIA|SEED|LEA|RSA|HMAC|EC|Ed25519|bcrypt|argon2)[\w/-]*)'''
+unique_per_file = true
+
+[[rule]]
+id       = "tls-weak-protocol"
+name     = "[취약] 구버전 SSL/TLS 프로토콜 (SSLv2/v3, TLS1.0/1.1)"
+severity = "MEDIUM"
+category = "crypto-weak"
+pattern  = '''(?:\b(SSLv2|SSLv3|TLSv1(?:\.[01])?)(?![.\d])|SSLContext\.getInstance\s*\(\s*"(SSL)")'''
